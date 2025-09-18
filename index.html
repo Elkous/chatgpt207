@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="UTF-8">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous">
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.css">
+  <title>💬 تجربة Chat شبيهة بـ ChatGPT</title>
+  <style>
+    * {
+      padding: 0;
+      margin: 0;
+      box-sizing: border-box;
+      font-family: "Cairo", sans-serif;
+    }
+    body {
+      background: #2C2C32;
+      color: #fff;
+      padding: 20px;
+    }
+    h2 {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    #chat-box {
+      border: 1px solid #444;
+      border-radius: 30px;
+      padding: 15px 15px 80px 15px;
+      width: 80%;
+      height: 500px;
+      overflow-y: auto;
+      margin: 0 auto;
+      background: #1e1e22;
+      position: fixed;
+      top: 56%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+    }
+    .msg {
+      display: flex;
+      align-items: flex-start;
+      margin-bottom: 15px;
+    }
+    .msg .avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #555;
+      color: #fff;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+    .msg .bubble {
+      max-width: 70%;
+      padding: 10px 15px;
+      border-radius: 15px;
+      line-height: 1.5;
+      word-wrap: break-word;
+    }
+    /* --- المستخدم يمين --- */
+    .user {
+      flex-direction: row-reverse;
+    }
+    .user .bubble {
+      background: #0084ff;
+      color: #fff;
+      margin-right: 10px;
+      border-top-left-radius: 0px;
+    }
+    /* --- البوت يسار --- */
+    .bot {
+      flex-direction: row;
+    }
+    .bot .bubble {
+      background: #eee;
+      color: #222;
+      margin-left: 10px;
+      border-top-right-radius: 0;
+    }
+    .msg img {
+      max-width: 200px;
+      border-radius: 10px;
+      margin-top: 10px;
+      display: block;
+    }
+    #controls {
+      width: 75%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: relative;
+      padding: 5px 5px;
+      border-radius: 50px;
+      margin-top: -90px;
+      margin-right: 38px;
+      border: 1px solid white;
+      position: fixed;
+      bottom: 50px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+    #prompt {
+      border-radius: 40px;
+      width: 80%;
+      height: 50px;
+      padding: 10px;
+      resize: none;
+      background: #444;
+      color: #fff;
+      outline: none;
+      border: none;
+      padding: 10px;
+      overflow:hidden; 
+      max-height:700px;
+    }
+    input[type="file"] {
+      color: #ccc;
+    }
+    #label {
+      border: 1px solid #fff;
+      padding: 10px;
+      width: 50px;
+      height: 50px;
+      text-align: center;
+      line-height: 30px;
+      border-radius: 50%;
+      margin: 0 8px;
+    }
+    button {
+      padding: 10px;
+      border: none;
+      background: transparent;
+      color: #fff;
+      font-size: 16px;
+      cursor: pointer;
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      border: 1px solid #fff;
+    }
+    button:hover {
+      background: #45a049;
+    }
+  </style>
+</head>
+<body dir="rtl">
+  <h2> فقط توليد نصوص🚀 محادثة شبيهة بـ ChatGPT</h2>
+
+  <div id="chat-box"></div>
+
+  <div id="controls">
+    <button onclick="askGemini()">
+      <i class="bi bi-send"></i>
+    </button>
+    <input hidden type="file" id="imageInput" accept="image/*">
+    <label id="label" for="imageInput">
+      <i class="bi bi-image"></i>
+    </label>
+    <textarea id="prompt" type="text" placeholder="اكتب سؤالك هنا...">
+    </textarea>
+
+  <script>
+    async function askGemini() {
+      const prompt = document.getElementById("prompt").value;
+      const imageInput = document.getElementById("imageInput");
+      const chatBox = document.getElementById("chat-box");
+
+      if (!prompt.trim() && !imageInput.files.length) return;
+
+      // --- رسالة المستخدم ---
+      let userMsg = `<div class="msg user">
+          <div class="avatar">👤</div>
+          <div class="bubble">${prompt}</div>
+        </div>`;
+
+      if (imageInput.files.length > 0) {
+        const file = imageInput.files[0];
+        const imgURL = URL.createObjectURL(file);
+        userMsg = `<div class="msg user">
+            <div class="avatar">👤</div>
+            <div class="bubble">${prompt}<br><img src="${imgURL}" alt="صورة مرفقة"></div>
+          </div>`;
+      }
+
+      chatBox.innerHTML += userMsg;
+      chatBox.scrollTop = chatBox.scrollHeight;
+
+      document.getElementById("prompt").value = "";
+      imageInput.value = "";
+
+      // --- API ---
+      try {
+        const response = await fetch(
+          "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=AIzaSyDOLiJlM8vbbcxyVHU4Irm-Kg-HKAl-kCg",
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }]
+            }),
+          }
+        );
+
+        const data = await response.json();
+
+        if (data.candidates && data.candidates.length > 0) {
+          const botReply = data.candidates[0].content.parts[0].text;
+          chatBox.innerHTML += `
+            <div class="msg bot">
+              <div class="avatar">🤖</div>
+              <div class="bubble">${botReply}</div>
+            </div>`;
+        } else {
+          chatBox.innerHTML += `
+            <div class="msg bot">
+              <div class="avatar">⚠</div>
+              <div class="bubble">ماجاوبتش الخدمة. تفقد الـ API key أو شوف الكونسول.</div>
+            </div>`;
+          console.log("Error response:", data);
+        }
+
+      } catch (err) {
+        chatBox.innerHTML += `
+          <div class="msg bot">
+            <div class="avatar">❌</div>
+            <div class="bubble">وقع خطأ: ${err.message}</div>
+          </div>`;
+      }
+
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+  </script>
+</body>
+</html>
